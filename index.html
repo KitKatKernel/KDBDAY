@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Paper Practice: Case Files</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ==================== TITLE / CASE SELECT SCREEN ==================== -->
+    <section id="screen-cases" class="screen active">
+      <!-- One-Click Office Door Cover (cleanly unlocks browser audio on enter) -->
+      <div id="welcome-cover" class="welcome-cover">
+        <div class="welcome-card">
+          <div class="welcome-plaque">DR. KRISTA &bull; PRIVATE PRACTICE</div>
+          <h1 class="welcome-title">Paper Practice</h1>
+          <p class="welcome-sub">Season 1 &bull; 4 Complete Case Files</p>
+          <button id="btn-open-practice" class="btn-open-practice" type="button">Open Practice &#9654;</button>
+          <div class="welcome-hint">Clicking opens the office &amp; enables soundtrack audio</div>
+        </div>
+      </div>
+
+      <div class="desk-bg">
+        <div class="desk-vignette"></div>
+        <header class="title-banner">
+          <div id="title-badge" class="title-badge" title="Paper Practice">PAPER PRACTICE</div>
+          <h1>Case Files</h1>
+          <p class="subtitle">A cozy, sharp-eyed therapy desk mystery, read the charts, spot the deflections, reach the person underneath.</p>
+        </header>
+
+        <div class="case-grid" id="case-grid"></div>
+
+        <div class="desk-footer">
+          <button class="btn-wood btn-note-home" id="btn-open-note-home" type="button">&#128140; Note for Dr. Krista</button>
+          <button class="btn-wood btn-music-home" id="btn-music-home" type="button">&#127925; Click to Start Music</button>
+          <button class="btn-wood" id="btn-open-tools-home" type="button">&#9881; Settings</button>
+          <span class="footer-tip" id="keepsake-summary">Keepsakes: 0/4 &bull; Dr. Krista's Private Practice</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="screen">
+
+      <!-- Compact 48px Single-Row Top HUD -->
+      <header id="hud">
+        <div class="hud-left">
+          <button id="btn-home" class="hud-btn" title="Case Files">&#9664; Cases</button>
+          <span id="hud-case-tag" class="hud-tag">EP 1 &bull; V1/3</span>
+          <span id="hud-phase-pill" class="hud-pill">PREP DESK</span>
+        </div>
+        <div class="hud-center">
+          <div class="trust-wrap" id="trust-wrap" title="Client Trust (hits 0% = Walkout)">
+            <span class="trust-label">TRUST</span>
+            <div class="trust-track">
+              <div class="trust-track-inner">
+                <div id="trust-fill" class="trust-fill" style="width:65%"></div>
+              </div>
+              <div id="trust-goal-line" class="trust-goal-line hidden" title="Build Trust past this yellow line to succeed on guarded routes"></div>
+            </div>
+            <span id="trust-val" class="trust-val">65%</span>
+            <span id="trust-goal-badge" class="trust-goal-badge hidden" title="Trust needed for guarded routes">&#9733;75%</span>
+          </div>
+        </div>
+        <div class="hud-right">
+          <button id="btn-music-hud" class="hud-btn hud-btn-icon" title="Mute / Unmute Music">&#127925;</button>
+          <button id="btn-log-hud" class="hud-btn hud-btn-icon" title="Session Dialogue Log">&#128220;</button>
+          <button id="btn-clues-hud" class="hud-btn hud-btn-amber" title="Pinned Clues">&#128206; <span id="hud-clue-count">0/4</span></button>
+          <button id="btn-tools" class="hud-btn" title="Tools &amp; Audio">&#9881; Tools</button>
+        </div>
+      </header>
+
+      <!-- Full-Bleed Therapy Office Stage -->
+      <main id="stage">
+        <!-- Soft ambient backdrop for ultrawide / tall windows -->
+        <div class="stage-ambient" aria-hidden="true"></div>
+
+        <!-- Locked 16:9 World Stage (bg + chairs + sprites share one coordinate system) -->
+        <div id="stage-scene">
+          <img id="stage-bg" src="assets/bg/office_clean.jpg" alt="Therapy Office" draggable="false" />
+          <div class="stage-atmosphere"></div>
+
+          <!-- Left Character: Dr. Krista (anchored to charcoal chair backrest) -->
+          <div id="slot-krista" class="char-slot char-left">
+            <img id="sprite-krista" class="char-sprite" src="assets/krista/idle_0.webp" alt="Dr. Krista" draggable="false" />
+          </div>
+
+          <!-- Right Character: Client (anchored to olive-green chair backrest) -->
+          <div id="slot-client" class="char-slot char-right hidden">
+            <img id="sprite-client" class="char-sprite" src="" alt="Client" draggable="false" />
+          </div>
+
+          <!-- Thought Bubble Anchored in Room Coordinates Above Right Chair -->
+          <div id="thought-bubble" class="thought-bubble hidden">
+            <div id="tb-cloud" class="tb-cloud">
+              <img id="tb-img" src="" alt="Imagined character" draggable="false" />
+            </div>
+            <div class="tb-dots">
+              <span class="tb-dot d1"></span>
+              <span class="tb-dot d2"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Waiting Room Clock Badge (visible during Prep Desk) -->
+        <div id="waiting-clock-badge" class="clock-badge hidden">
+          <span class="clock-icon">&#9201;</span>
+          <span id="clock-time">9:57 AM</span>
+          <span class="clock-sub">&bull; Session 10:00</span>
+        </div>
+
+        <!-- Waiting Room Impatience Ticker -->
+        <div id="waiting-ticker" class="waiting-ticker hidden">
+          <span class="ticker-tag">WAITING ROOM</span>
+          <span id="ticker-text"></span>
+        </div>
+
+        <!-- Debug Sprite Info Overlay (toggled in secret Debug modal) -->
+        <div id="debug-sprite-hud" class="debug-sprite-hud hidden"></div>
+
+        <!-- Floating Delta / Event Toast -->
+        <div id="stage-toast" class="stage-toast hidden"></div>
+
+        <!-- Breakthrough Banner Flash -->
+        <div id="breakthrough-flash" class="breakthrough-flash hidden">
+          <div class="bt-inner">
+            <div class="bt-kicker">&#10024; RECEIPT LANDED</div>
+            <div id="bt-title" class="bt-title">BREAKTHROUGH</div>
+          </div>
+        </div>
+
+        <!-- Rubber Stamp Slam Overlay -->
+        <div id="stamp-slam" class="stamp-slam hidden">
+          <div id="stamp-mark" class="stamp-mark">APPROVED</div>
+        </div>
+
+        <!-- ==================== PREP DESK OVERLAY ==================== -->
+        <div id="prep-overlay" class="prep-overlay hidden">
+          <div class="prep-desk-card">
+            <!-- Document Tabs (single horizontal scrollable row) -->
+            <div class="prep-tabs" id="prep-tabs"></div>
+
+            <!-- Sticky Amber Link Bar (shows when Line A is selected) -->
+            <div id="link-bar" class="link-bar hidden">
+              <div class="link-bar-text">
+                <span class="link-pill">SELECTED</span>
+                <span id="link-selected-text"></span>
+              </div>
+              <div class="link-bar-actions">
+                <button id="btn-flag-solo" class="btn-solo-flag" type="button">&#128681; Flag Red Flag</button>
+                <button id="btn-link-cancel" class="btn-link-x" type="button" title="Cancel Selection">&times;</button>
+              </div>
+            </div>
+
+            <!-- Active Document Paper Body -->
+            <div id="prep-doc-body" class="prep-doc-body"></div>
+
+            <!-- Sticky Thumb Footer -->
+            <div class="prep-footer">
+              <div class="prep-footer-left">
+                <button id="btn-prep-clues" class="btn-paper-outline" type="button">
+                  &#128206; Clues: <strong id="prep-clue-count">0/4</strong>
+                </button>
+                <button id="btn-prep-hint" class="btn-paper-hint" type="button" title="Get a gentle hint on an unpinned clue">
+                  &#128161; Hint
+                </button>
+              </div>
+              <div class="prep-footer-right">
+                <span id="prep-clock-inline" class="prep-clock-inline">&#9201; 9:57 AM</span>
+                <button id="btn-call-in" class="btn-call-in" type="button">Call Client In &#9654;</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TOPIC WAVES / CHOICE DRAWER ==================== -->
+        <div id="choice-panel" class="choice-panel hidden">
+          <div class="choice-panel-header">
+            <span id="choice-kicker" class="choice-kicker">TOPIC WAVE 1</span>
+            <span id="choice-sub" class="choice-sub">Choose where to steer the session</span>
+          </div>
+          <div id="trust-goal-tip" class="trust-goal-tip hidden"></div>
+          <div id="choice-list" class="choice-list"></div>
+        </div>
+
+        <!-- ==================== EVALUATION & STAMP SCREEN ==================== -->
+        <div id="eval-overlay" class="eval-overlay hidden">
+          <div class="eval-card">
+            <div class="eval-head">
+              <div>
+                <div class="eval-kicker">SESSION DEBRIEF &amp; CHART SIGN-OFF</div>
+                <h2 id="eval-title">Clinical Evaluation</h2>
+              </div>
+              <div id="eval-clues-badge" class="eval-clues-badge">&#128206; 0 Breakthroughs</div>
+            </div>
+
+            <div class="eval-section">
+              <div class="eval-label">1. Underlying Clinical Driver</div>
+              <div id="eval-drivers" class="eval-options"></div>
+              <div id="eval-lock-hint" class="eval-lock-hint hidden">
+                &#128274; Deeper clinical read locked, spring at least one receipt in session to unlock it (or choose the best match visible).
+              </div>
+            </div>
+
+            <div class="eval-section">
+              <div class="eval-label">2. Recommended Clinical Focus</div>
+              <div id="eval-focuses" class="eval-options"></div>
+            </div>
+
+            <div class="eval-stamp-bar">
+              <span class="stamp-bar-label">3. Slam Disposition Stamp:</span>
+              <div id="eval-stamps" class="stamp-buttons"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== OUTCOME / EPILOGUE / WALKOUT OVERLAY ==================== -->
+        <div id="outcome-overlay" class="outcome-overlay hidden">
+          <div id="outcome-card" class="outcome-card">
+            <div id="outcome-stamp-pill" class="outcome-stamp-pill"></div>
+            <h2 id="outcome-heading"></h2>
+            <p id="outcome-verdict" class="outcome-verdict"></p>
+            <div id="outcome-memos" class="outcome-memos"></div>
+            <div id="outcome-actions" class="outcome-actions"></div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- ==================== MOCKUP-MATCHED DIALOGUE BOX (TERRACOTTA CLIPBOARD + SPIRAL NOTEPAD) ==================== -->
+      <footer id="dialogue-shell" class="dialogue-shell">
+        <div class="clipboard-frame">
+          <!-- Centered Metallic Clip -->
+          <div class="clip-hardware" aria-hidden="true">
+            <div class="clip-loop"></div>
+            <div class="clip-bar">
+              <div class="clip-rivet"></div>
+            </div>
+          </div>
+
+          <!-- Spiral Wire Rings (top right) -->
+          <div class="spiral-rings" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <!-- Angled Notched Speaker Nameplate Ribbon -->
+          <div id="speaker-ribbon" class="speaker-ribbon">
+            <span id="speaker-name">DR. KRISTA</span>
+          </div>
+
+          <!-- Cream Lined Notepad Paper -->
+          <div id="notepad-body" class="notepad-body" role="button" tabindex="0" aria-label="Advance dialogue">
+            <div id="dialogue-text" class="dialogue-text"></div>
+            <!-- Bobbing Yellow Pencil Continue Indicator -->
+            <div id="continue-pencil" class="continue-pencil hidden" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="38" height="38">
+                <g transform="rotate(-42 24 24)">
+                  <rect x="6" y="18" width="26" height="12" rx="2" fill="#f3c44b" stroke="#3c2218" stroke-width="2.8"/>
+                  <rect x="6" y="18" width="6" height="12" rx="1" fill="#e58c8a" stroke="#3c2218" stroke-width="2.4"/>
+                  <rect x="11" y="18" width="3.5" height="12" fill="#c9cfd4" stroke="#3c2218" stroke-width="2"/>
+                  <line x1="15" y1="22" x2="31" y2="22" stroke="#d9a12b" stroke-width="1.6"/>
+                  <line x1="15" y1="26" x2="31" y2="26" stroke="#d9a12b" stroke-width="1.6"/>
+                  <polygon points="32,18 44,24 32,30" fill="#f0d5a8" stroke="#3c2218" stroke-width="2.8" stroke-linejoin="round"/>
+                  <polygon points="40,22 44,24 40,26" fill="#3c2218"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Overlapping Circular Die-Cut Speaker Portrait -->
+          <div id="portrait-circle" class="portrait-circle">
+            <img id="portrait-img" src="assets/krista/portrait_0.webp" alt="Speaker portrait" draggable="false" />
+          </div>
+        </div>
+      </footer>
+
+    </section>
+
+    <!-- ==================== PERSONAL DESK NOTE MODAL (CUSTOMIZABLE DEDICATION) ==================== -->
+    <div id="modal-note" class="modal hidden">
+      <div class="modal-card modal-card-note">
+        <div class="modal-head modal-head-note">
+          <h3>&#128140; A Note on Your Desk</h3>
+          <button class="modal-close" data-close="modal-note">&times;</button>
+        </div>
+        <div class="modal-body note-body">
+          <!-- Feel free to edit this personal note anytime! -->
+          <div class="note-greeting">Dear Dr. Krista,</div>
+          <p>Welcome to your very own private practice. You put in the long hours, the exams, and the heart to do this work for real, so I wanted to build you a cozy corner of the world where your patients are ridiculous, the coffee stays warm, and you always get the final stamp.</p>
+          <p>Read the charts, catch the fibs, build the trust, and reach the person hiding underneath the deflection. Season 1 has four full case files waiting on your desk, with more referrals on the calendar whenever you're ready.</p>
+          <div class="note-signoff">Proud of you, always.<br /><strong>&hearts; James</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SESSION DIALOGUE LOG MODAL ==================== -->
+    <div id="modal-log" class="modal hidden">
+      <div class="modal-card modal-card-log">
+        <div class="modal-head">
+          <h3>&#128220; Session Transcript</h3>
+          <button class="modal-close" data-close="modal-log">&times;</button>
+        </div>
+        <div id="modal-log-list" class="modal-body log-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PINNED CLUES DRAWER MODAL ==================== -->
+    <div id="modal-clues" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>&#128206; Pinned Prep Desk Clues</h3>
+          <button class="modal-close" data-close="modal-clues">&times;</button>
+        </div>
+        <div id="modal-clues-list" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TOOLS / SETTINGS MODAL ==================== -->
+    <div id="modal-tools" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>&#9881; Office Settings &amp; Playtest Tools</h3>
+          <button class="modal-close" data-close="modal-tools">&times;</button>
+        </div>
+        <div class="modal-body tools-body">
+          <label class="tool-row">
+            <span>&#127925; Background Music</span>
+            <input type="checkbox" id="opt-bgm" checked />
+          </label>
+          <label class="tool-row tool-row-slider">
+            <span>&#127911; Music Volume <strong id="bgm-vol-val">45%</strong></span>
+            <input type="range" id="opt-bgm-vol" min="0" max="100" step="5" value="45" />
+          </label>
+          <div class="now-playing-bar">
+            <span class="np-tag">NOW PLAYING</span>
+            <span id="bgm-now-playing">Trés Bien (Case Select)</span>
+          </div>
+          <label class="tool-row">
+            <span>&#128483; Character Voices (Animalese)</span>
+            <input type="checkbox" id="opt-voices" checked />
+          </label>
+          <label class="tool-row tool-row-slider">
+            <span>&#127908; Voice Style</span>
+            <select id="opt-voice-mode" class="tool-select">
+              <option value="animalese">Animalese (Letter Formants)</option>
+              <option value="bebebese">Bebebese (Classic Syllables)</option>
+            </select>
+          </label>
+          <label class="tool-row tool-row-slider">
+            <span>&#128266; Voice Volume <strong id="voice-vol-val">85%</strong></span>
+            <input type="range" id="opt-voice-vol" min="0" max="100" step="5" value="85" />
+          </label>
+          <label class="tool-row">
+            <span>&#128276; Office Sound Effects</span>
+            <input type="checkbox" id="opt-sfx" checked />
+          </label>
+          <label class="tool-row">
+            <span>&#9201; Waiting Room Clock Auto-Tick</span>
+            <input type="checkbox" id="opt-clock-auto" checked />
+          </label>
+          <label class="tool-row">
+            <span>&#128397; Visit 1 Pizzaz Sharpie Tutorial Hint</span>
+            <input type="checkbox" id="opt-sharpie" checked />
+          </label>
+          <label class="tool-row">
+            <span>&#127928; Rad Gag Props (Synthia / Cert / #1 COP)</span>
+            <input type="checkbox" id="opt-rad-gags" checked />
+          </label>
+          <label class="tool-row">
+            <span>&#9889; Instant Dialogue Text (skip typing)</span>
+            <input type="checkbox" id="opt-instant-text" />
+          </label>
+
+          <div class="tools-divider"></div>
+          <div class="tools-jump-label">Quick Jump (Playtest Any Visit)</div>
+          <div id="tools-jump-buttons" class="tools-jump-grid"></div>
+
+          <div class="tools-divider"></div>
+          <button id="btn-reset-save" class="btn-danger-outline" type="button">Reset Saved Progress</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECRET DEBUG / CHEAT MODAL (type "debug") ==================== -->
+    <div id="modal-debug" class="modal hidden">
+      <div class="modal-card modal-card-debug">
+        <div class="modal-head modal-head-debug">
+          <h3>&#128736; Secret Debug &amp; Cheat Menu</h3>
+          <button class="modal-close" data-close="modal-debug">&times;</button>
+        </div>
+        <div class="modal-body tools-body">
+          <div class="debug-banner">
+            Code unlocked! Type <strong>debug</strong> anytime (or tap the title badge / EP tag 5&times;) to reopen.
+          </div>
+
+          <div class="tools-jump-label">Cheat Toggles</div>
+          <label class="tool-row">
+            <span>&#128269; X-Ray Prep Desk (Highlight All Clues)</span>
+            <input type="checkbox" id="cheat-xray" />
+          </label>
+          <label class="tool-row">
+            <span>&#10052; Freeze Waiting Room Clock</span>
+            <input type="checkbox" id="cheat-freeze-clock" />
+          </label>
+          <label class="tool-row">
+            <span>&#128737; God Mode (Lock Trust at 100%)</span>
+            <input type="checkbox" id="cheat-god-trust" />
+          </label>
+          <label class="tool-row">
+            <span>&#128275; Always Unlock True Clinical Read</span>
+            <input type="checkbox" id="cheat-unlock-eval" />
+          </label>
+          <label class="tool-row">
+            <span>&#128194; Show Visit Chips (V1/V2/V3) on Unbeaten Cases</span>
+            <input type="checkbox" id="cheat-show-visits" />
+          </label>
+          <label class="tool-row">
+            <span>&#127991; Show Active Sprite Filenames Overlay</span>
+            <input type="checkbox" id="cheat-sprite-hud" />
+          </label>
+
+          <div class="tools-divider"></div>
+          <div class="tools-jump-label">Instant Session Actions</div>
+          <div class="debug-actions-grid">
+            <button id="dbg-pin-all" class="btn-dbg" type="button">&#128206; Pin All Clues</button>
+            <button id="dbg-add-bt" class="btn-dbg" type="button">&#10024; +1 Breakthrough</button>
+            <button id="dbg-trust-100" class="btn-dbg" type="button">&#128154; Trust &rarr; 100%</button>
+            <button id="dbg-trust-0" class="btn-dbg btn-dbg-warn" type="button">&#128165; Test Walkout (0%)</button>
+            <button id="dbg-skip-eval" class="btn-dbg" type="button">&#9878; Skip to Stamp</button>
+            <button id="dbg-unlock-all" class="btn-dbg" type="button">&#128194; Clear All Visits</button>
+          </div>
+
+          <div class="tools-divider"></div>
+          <div class="tools-jump-label">Quick Jump to Any Visit</div>
+          <div id="debug-jump-buttons" class="tools-jump-grid"></div>
+
+          <div class="tools-divider"></div>
+          <div class="tools-jump-label">Audition Soundtrack</div>
+          <div id="debug-bgm-buttons" class="debug-bgm-grid"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/data_ep1.js"></script>
+  <script src="js/data_ep2.js"></script>
+  <script src="js/data_ep3.js"></script>
+  <script src="js/data_ep4.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
