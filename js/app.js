@@ -1085,7 +1085,7 @@
             },
             {
               s: state.ep.speakerKey,
-              t: "*A slow, steady exhale. Their shoulders drop an inch as the tension eases.* "...Alright. Yeah. Appreciate you not rushing me, Doc.""
+              t: "*A slow, steady exhale. Their shoulders drop an inch as the tension eases.* \"...Alright. Yeah. Appreciate you not rushing me, Doc.\""
             }
           ], () => showWave(wIdx));
         }
